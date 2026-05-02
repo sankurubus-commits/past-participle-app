@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>過去分詞ミニアプリ Safari版</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background: linear-gradient(135deg, #eaf1ff, #fff4df);
+    color: #202020;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .app {
+    width: min(430px, 100%);
+    background: rgba(255,255,255,.9);
+    border-radius: 28px;
+    padding: 22px;
+    box-shadow: 0 18px 45px rgba(30, 40, 80, .18);
+  }
+  h1 {
+    margin: 0 0 8px;
+    text-align: center;
+    font-size: 28px;
+  }
+  .sub {
+    margin: 0 0 18px;
+    text-align: center;
+    color: #666;
+    font-weight: 700;
+  }
+  .status {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-weight: 900;
+    color: #555;
+  }
+  .bar {
+    height: 10px;
+    background: #e9e9e9;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .bar div {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #3776ff, #ffad3b);
+    transition: width .2s;
+  }
+  .card {
+    min-height: 240px;
+    border-radius: 26px;
+    background: white;
+    border: 2px solid #eef2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    box-shadow: inset 0 0 0 2px rgba(55, 118, 255, .05);
+    margin-bottom: 16px;
+    padding: 22px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .label {
+    color: #777;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: .08em;
+    margin-bottom: 14px;
+  }
+  .word {
+    font-size: 62px;
+    font-weight: 1000;
+    line-height: 1;
+    text-align: center;
+    word-break: break-word;
+  }
+  .hint {
+    margin-top: 18px;
+    color: #777;
+    font-weight: 800;
+    font-size: 13px;
+    text-align: center;
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  button {
+    border: none;
+    border-radius: 16px;
+    padding: 14px 10px;
+    font-size: 16px;
+    font-weight: 900;
+    background: #f0f3ff;
+    color: #202020;
+    cursor: pointer;
+  }
+  button:active { transform: scale(.97); }
+  .main {
+    grid-column: span 2;
+    background: linear-gradient(135deg, #3776ff, #6f8cff);
+    color: white;
+  }
+  .good { background: #dcf8ea; }
+  .again { background: #fff0d7; }
+  .score {
+    margin-top: 14px;
+    text-align: center;
+    font-weight: 900;
+    color: #555;
+  }
+  .small {
+    margin-top: 14px;
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <h1>過去分詞ミニ</h1>
+    <p class="sub">原形を見て、過去分詞を答える！</p>
+
+    <div class="status">
+      <span id="count">1 / 49</span>
+      <span id="mode">問題</span>
+    </div>
+    <div class="bar"><div id="bar"></div></div>
+
+    <section class="card" id="card">
+      <div class="label" id="label">原形</div>
+      <div class="word" id="word">be</div>
+      <div class="hint" id="hint">タップで答えを見る</div>
+    </section>
+
+    <div class="buttons">
+      <button class="main" id="answerBtn" type="button">答えを見る</button>
+      <button class="good" id="goodBtn" type="button">覚えた</button>
+      <button class="again" id="againBtn" type="button">もう一回</button>
+      <button id="shuffleBtn" type="button">シャッフル</button>
+    </div>
+
+    <div class="score">
+      覚えた：<span id="good">0</span>　もう一回：<span id="again">0</span>
+    </div>
+    <div class="small">ChatGPT内で動かない場合は、Safariで開くと動きます</div>
+  </main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const cards = [
+    { q: "be", a: "been" },
+    { q: "become", a: "become" },
+    { q: "begin", a: "begun" },
+    { q: "break", a: "broken" },
+    { q: "bring", a: "brought" },
+    { q: "build", a: "built" },
+    { q: "buy", a: "bought" },
+    { q: "catch", a: "caught" },
+    { q: "choose", a: "chosen" },
+    { q: "come", a: "come" },
+    { q: "cut", a: "cut" },
+    { q: "do", a: "done" },
+    { q: "drink", a: "drunk" },
+    { q: "drive", a: "driven" },
+    { q: "eat", a: "eaten" },
+    { q: "fall", a: "fallen" },
+    { q: "feel", a: "felt" },
+    { q: "find", a: "found" },
+    { q: "forget", a: "forgotten" },
+    { q: "get", a: "gotten / got" },
+    { q: "give", a: "given" },
+    { q: "go", a: "gone" },
+    { q: "have", a: "had" },
+    { q: "hear", a: "heard" },
+    { q: "keep", a: "kept" },
+    { q: "know", a: "known" },
+    { q: "leave", a: "left" },
+    { q: "lose", a: "lost" },
+    { q: "make", a: "made" },
+    { q: "meet", a: "met" },
+    { q: "put", a: "put" },
+    { q: "read", a: "read" },
+    { q: "ride", a: "ridden" },
+    { q: "run", a: "run" },
+    { q: "say", a: "said" },
+    { q: "see", a: "seen" },
+    { q: "sell", a: "sold" },
+    { q: "send", a: "sent" },
+    { q: "sing", a: "sung" },
+    { q: "sit", a: "sat" },
+    { q: "sleep", a: "slept" },
+    { q: "speak", a: "spoken" },
+    { q: "stand", a: "stood" },
+    { q: "swim", a: "swum" },
+    { q: "take", a: "taken" },
+    { q: "teach", a: "taught" },
+    { q: "tell", a: "told" },
+    { q: "think", a: "thought" },
+    { q: "write", a: "written" }
+  ];
+
+  let index = 0;
+  let answerShown = false;
+  let good = 0;
+  let again = 0;
+
+  const countEl = document.getElementById("count");
+  const modeEl = document.getElementById("mode");
+  const barEl = document.getElementById("bar");
+  const labelEl = document.getElementById("label");
+  const wordEl = document.getElementById("word");
+  const hintEl = document.getElementById("hint");
+  const goodEl = document.getElementById("good");
+  const againEl = document.getElementById("again");
+  const cardEl = document.getElementById("card");
+  const answerBtn = document.getElementById("answerBtn");
+  const goodBtn = document.getElementById("goodBtn");
+  const againBtn = document.getElementById("againBtn");
+  const shuffleBtn = document.getElementById("shuffleBtn");
+
+  function update() {
+    const card = cards[index];
+    countEl.textContent = (index + 1) + " / " + cards.length;
+    barEl.style.width = (((index + 1) / cards.length) * 100) + "%";
+
+    if (answerShown) {
+      modeEl.textContent = "答え";
+      labelEl.textContent = "過去分詞";
+      wordEl.textContent = card.a;
+      hintEl.textContent = "覚えた or もう一回 を押す";
+    } else {
+      modeEl.textContent = "問題";
+      labelEl.textContent = "原形";
+      wordEl.textContent = card.q;
+      hintEl.textContent = "タップで答えを見る";
+    }
+
+    goodEl.textContent = good;
+    againEl.textContent = again;
+  }
+
+  function showAnswer() {
+    answerShown = true;
+    update();
+  }
+
+  function next() {
+    index = (index + 1) % cards.length;
+    answerShown = false;
+    update();
+  }
+
+  function markGood() {
+    if (!answerShown) {
+      showAnswer();
+      return;
+    }
+    good += 1;
+    next();
+  }
+
+  function markAgain() {
+    if (!answerShown) {
+      showAnswer();
+      return;
+    }
+    again += 1;
+    next();
+  }
+
+  function shuffleCards() {
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = cards[i];
+      cards[i] = cards[j];
+      cards[j] = temp;
+    }
+    index = 0;
+    answerShown = false;
+    good = 0;
+    again = 0;
+    update();
+  }
+
+  cardEl.addEventListener("click", showAnswer);
+  answerBtn.addEventListener("click", showAnswer);
+  goodBtn.addEventListener("click", markGood);
+  againBtn.addEventListener("click", markAgain);
+  shuffleBtn.addEventListener("click", shuffleCards);
+
+  update();
+});
+</script>
+</body>
+</html>
